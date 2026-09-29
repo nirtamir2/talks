@@ -4,6 +4,10 @@ Slides &amp; code for my talks, using [Slidev](https://sli.dev).
 
 [Upcoming Talks](https://nirtamir.com/talks)
 
+###### 2026
+
+- `en` [Introduction to SolidJS 2](./2026-09-24)
+
 ###### 2025
 
 - `en` [TypeScript Without Surprises: Smarter Error Handling with Effect](./2025-06-26) - NodeTLV
