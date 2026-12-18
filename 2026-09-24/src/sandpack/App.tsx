@@ -9,15 +9,6 @@ export default function App() {
     <main class="pokemon-demo">
       <button onClick={() => setId(25)}>Pikachu</button>
       <button onClick={() => setId(133)}>Eevee</button>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          setId(Number(new FormData(event.currentTarget).get("id")));
-        }}
-      >
-        <input type="number" name="id" value="25" aria-label="Pokémon ID" />
-        <button type="submit">Fetch</button>
-      </form>
       <Loading fallback={<p>Loading Pokémon…</p>}>
         <p class="pending" role="status">
           {isPending(pokemon) ? "Updating…" : "Ready"}

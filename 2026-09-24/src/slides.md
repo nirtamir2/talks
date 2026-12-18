@@ -17,6 +17,7 @@ addons:
 # Introduction to SolidJS 2
 
 <div class="mt-8 text-xl">Nir Tamir</div>
+<div class="mt-3 text-sm opacity-60">Examples use Solid 2.0.0-rc.2</div>
 
 <!--
 Today I want to introduce you to Solid, and then show you what's new in Solid 2.
@@ -117,7 +118,7 @@ What do you expect to happen when I click?
 [Click a few times.]
 
 Every click updates the state, and React calls our component again.
-We return the new JSX, React compares it with the previous result of the virtual DOM, and updates the text in the DOM.
+We return the new JSX, React compares it with the previous result, and updates the text in the DOM.
 Keep an eye on that log. We're going to use exactly the same example in Solid.
 -->
 
@@ -184,76 +185,18 @@ export default function App() {
 }
 ```
 
-<!-- sandpack:step -->
-
-```tsx [App.tsx]
-import { createSignal } from "solid-js";
-
-// Same signal, now shared at module scope.
-const [count, setCount] = createSignal(0);
-
-export default function App() {
-  console.log("Counter setup");
-  return (
-    <main>
-      <button onClick={() => setCount(c => c + 1)}>
-        Count {count()}
-      </button>
-    </main>
-  );
-}
-```
-
-<!-- sandpack:step -->
-
-```tsx [App.tsx]
-import { createRenderEffect, createSignal } from "solid-js";
-
-const [count, setCount] = createSignal(0);
-
-// Runnable pseudocode for the JSX binding.
-export default function App() {
-  console.log("Counter setup");
-  const main = document.createElement("main");
-  const button = document.createElement("button");
-  const text = document.createTextNode("");
-  button.append("Count ", text);
-  main.append(button);
-
-  button.onclick = () => setCount(c => c + 1);
-
-  createRenderEffect(() => count(), value => {
-    text.data = String(value); // Only the number changes.
-  });
-
-  return main;
-}
-```
-
 ````
 
 <!--
-[Step 1: point to createSignal, then click the counter three times.]
+Before I click: will the setup log appear again?
 
-Let's run the code. 
-Now The setup log appears once.
-When we click on the counter - the console.log is not called again. Updating count doesn't rerun App, so it doesn't recreate the signal either.
-That is once per component instance.
+[Click three times.]
 
-[Step 2: point to the signal above App, then click again.]
+The number changes. The setup log appears once per component instance.
+createSignal gives us a getter and a setter. Calling count reads the current value.
+The JSX binding tracks that read, so updating count can update the text without rerunning App.
 
-I've moved the signal outside the component. The button still works.
-A signal doesn't need to live in a component. Here, every instance would share this count.
-
-[Step 3: point to the DOM creation, then the render effect.]
-
-Here's a runnable sketch of what the JSX does, not the exact compiler output.
-We create the elements and text nodes once (solidjs JSX creates templates for the static DOM nodes), then connect the number's text node to count.
-
-[Click again.]
-
-The tracked read runs again and writes the new number into that text node.
-The JSX compiler makes this connection for us.
+Let's put those two update paths next to each other.
 -->
 
 ---
@@ -271,21 +214,10 @@ Then it updates the actual DOM.
 
 Solid already knows which part of the page reads count.
 When count changes, it updates that part.
--->
 
----
-
-# The DOM stays in place
-
-<DomTemplateTree />
-
-<!--
-This is the DOM tree for our counter. The grey branches are the elements and the fixed label.
-
-[Click Increment twice.]
-
-Only the number lights up. The main element, button, and “Count” text stay in place.
-This is fine-grained reactivity: the update follows the tracked read to the part that uses it.
+In this counter, both libraries change the same DOM text. React does not rebuild the browser DOM on every click.
+This is a model comparison, not a performance benchmark.
+Fine-grained updates are already part of Solid 1. The next examples show what Solid 2 adds for async values.
 -->
 
 ---
@@ -294,8 +226,11 @@ layout: section
 
 # Data fetching
 
+Choose a Pokémon. Show its details.
+
 <!--
-Now let's see some examples:
+Let's build a Pokémon picker. Pikachu is 25 and Eevee is 133.
+The selected id determines which Pokémon we want, but the response arrives later.
 -->
 
 ---
@@ -325,187 +260,61 @@ This is an incomplete example, not the approach I'd recommend for an app.
 If we switch Pokémon quickly, an older request can finish last and show the wrong Pokémon.
 A framework loader or query library handles request management for us.
 
-Let's replace that effect with a query.
+In an app, I'd use a framework loader or a library like TanStack Query for caching, retries, and request management.
+React's use and Suspense are another route when a framework or cache supplies stable promises.
+
+Keep the relationship in mind: the Pokémon depends on the selected id.
+What would it look like to express that directly?
+Let's turn this effect into Solid's async computation.
+Async memos do not replace a query cache or its policies.
 
 Source: https://react.dev/reference/react/useEffect#fetching-data-with-effects
 -->
 
 ---
 
-# The Pokémon query in React
-
-```tsx
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-
-const [id, setId] = useState(25);
-const { data: pokemon, isPending, isError, isFetching } = useQuery({
-  queryKey: ["pokemon", id],
-  queryFn: () => fetchPokemon(id),
-  placeholderData: keepPreviousData,
-});
-
-if (isPending) return <p>Loading Pokémon…</p>;
-if (isError) return <p>Could not load Pokémon.</p>;
-
-<button onClick={() => setId(133)}>Eevee</button>
-<h1>{pokemon.name}</h1>
-<p>{isFetching ? "Updating…" : "Ready"}</p>
-```
-
-<!--
-Here is the same Pokémon request with TanStack Query v5.
-useState comes from React, and fetchPokemon is the same PokéAPI helper we'll use in Solid.
-At the app root, create a stable QueryClient and pass it to QueryClientProvider.
-The snippet shows the picker component's hooks, early returns, and returned JSX.
-
-The query key includes the selected id, so each Pokémon has its own cache entry.
-Changing the id selects that query; we don't copy its response into separate state.
-isPending covers the initial wait, and isError handles a failed query.
-After Pikachu loads, keepPreviousData keeps it visible while Eevee loads.
-isFetching drives the Updating indicator, including background refetches.
-
-This useQuery example handles its states directly. It doesn't need use or Suspense.
-Next, let's look at React's promise-reading API as another way to handle async UI.
-
-Sources: https://tanstack.com/query/v5/docs/framework/react/guides/queries
-https://tanstack.com/query/v5/docs/framework/react/guides/paginated-queries
-https://tanstack.com/query/v5/docs/framework/react/reference/QueryClientProvider
--->
-
----
-
-# Can we just use use()?
-
-```tsx
-// New promise on each render: this is not a stable data source.
-const pokemon = use(fetchPokemon(id));
-```
-
-```tsx
-// A loader, Server Component, or cache supplies a stable promise.
-function PokemonView({ promise }) {
-  const pokemon = use(promise);
-  return <h1>{pokemon.name}</h1>;
-}
-```
-
-<!--
-What about use? React can read promises now.
-
-It can. But the first version creates a new promise every time the component renders.
-The second version gets a stable promise from somewhere else.
-That might be a framework or a cache.
-
-We just saw how TanStack Query manages requests and caching through useQuery.
-Here, use and Suspense handle reading a stable promise and waiting for it.
-This is a separate pattern; useQuery doesn't supply the promise in this snippet.
-
-There's one more part of the experience to think about.
--->
-
----
-
-# What do we show while we wait?
-
-<div class="pokemon-wait-layout">
-<div>
-
-```tsx
-// readPokemon caches a promise for each id.
-const [id, setId] = useState(25);
-const [pending, startTransition] = useTransition();
-
-<button onClick={() =>
-  startTransition(() => setId(133))
-}>Eevee</button>
-<p>{pending ? "Updating…" : "Ready"}</p>
-<Suspense fallback={<p>Loading Pokémon…</p>}>
-  <PokemonView promise={readPokemon(id)} />
-</Suspense>
-```
-
-</div>
-<div class="pokemon-wait-states">
-<div><small>First visit</small><strong>Loading Pokémon…</strong></div>
-<div><small>Pikachu loaded, then we click Eevee</small><strong>Pikachu</strong><span>Updating…</span></div>
-<div><small>Eevee's response arrives</small><strong>Eevee</strong><span>Ready</span></div>
-</div>
-</div>
-
-<!--
-On the first visit, Suspense shows Loading Pokémon because we have no Pokémon yet.
-
-Now assume Pikachu has loaded. We click Eevee.
-startTransition lets React keep Pikachu visible while Eevee's request is pending.
-The status says Updating. When Eevee arrives, React shows Eevee’s details and the status returns to Ready.
-
-readPokemon represents a cache or loader. PokemonView is the component from the previous slide that reads its promise with use.
-The Suspense boundary stays mounted throughout the update.
-
-Let's build the same screen in Solid, starting with data we already have.
-
-Sources: https://react.dev/reference/react/Suspense and https://react.dev/reference/react/useTransition
--->
-
----
-layout: section
----
-
-# A Pokémon from the selected id
-
-<!--
-Before adding a request, let's put the Pokémon in a local object.
-The selected id tells us which Pokémon to show.
--->
-
----
-
-# A local value becomes async
+# The same request in Solid
 
 ````md magic-move
 ```tsx
-const [id, setId] = createSignal(25);
-const pokemon = createMemo(() => pokemonById[id()]);
+// React
+const [id, setId] = useState(25);
+const [pokemon, setPokemon] = useState<Pokemon | null>(null);
 
-<h1>{pokemon().name}</h1>;
+useEffect(() => {
+  fetchPokemon(id).then(setPokemon);
+}, [id]);
+
+<button onClick={() => setId(133)}>Eevee</button>
+<p>{pokemon ? pokemon.name : "Loading Pokémon…"}</p>
 ```
 
 ```tsx
+// Solid 2
 const [id, setId] = createSignal(25);
-// GET https://pokeapi.co/api/v2/pokemon/{id}
 const pokemon = createMemo(() => fetchPokemon(id()));
 
+<button onClick={() => setId(133)}>Eevee</button>
 <Loading fallback={<p>Loading Pokémon…</p>}>
-  <h1>{pokemon().name}</h1>
-</Loading>;
-```
-
-```tsx
-const [id, setId] = createSignal(25);
-// GET https://pokeapi.co/api/v2/pokemon/{id}
-const pokemon = createMemo(() => fetchPokemon(id()));
-
-<Loading fallback={<p>Loading Pokémon…</p>}>
-  <p role="status">{isPending(pokemon) ? "Updating…" : "Ready"}</p>
-  <h1>{pokemon().name}</h1>
-</Loading>;
+  <p>{pokemon().name}</p>
+</Loading>
 ```
 ````
 
 <!--
-createMemo calculates a value and tracks the signals it reads.
-Here, changing id selects another Pokémon from our local pokemonById object.
+Here's the React code we just saw. We have the selected id, another state value for the response, and an effect connecting the two.
+Watch what changes.
 
 [click]
 
-Now the calculation returns a promise from fetchPokemon.
-We still read pokemon().name. Loading shows the fallback until the first result is ready.
+The response state, setter, and effect become one async memo.
+createMemo tracks the id read. When id changes, it calls fetchPokemon again and manages the pending result.
+Loading handles the first unresolved read. Inside it, we read pokemon().name directly.
 
-[click]
+The request is async from the start. We described the Pokémon as a value that depends on id.
+We didn't write a then callback to copy the response into state, or a dependency array to keep that effect in sync.
 
-isPending(pokemon) adds feedback when the selected id changes and the next result is pending.
-The previous Pokémon stays visible while the status says Updating.
-Let's try all three steps.
+Let's run it with isPending so we can also see when the next Pokémon is loading.
 -->
 
 ---
@@ -515,59 +324,6 @@ class: demo-slide
 # The Pokémon picker in Solid
 
 ````sandpack solidPokemon
-
-```tsx [App.tsx]
-import { createMemo, createSignal } from "solid-js";
-import { pokemonById } from "./pokemon";
-
-export default function App() {
-  const [id, setId] = createSignal(25);
-  const pokemon = createMemo(() => pokemonById[id()]);
-
-  return (
-    <main class="pokemon-demo">
-      <button onClick={() => setId(25)}>Pikachu</button>
-      <button onClick={() => setId(133)}>Eevee</button>
-      <img src={pokemon().image} alt={pokemon().name} />
-      <h1>{pokemon().name}</h1>
-      <p>{pokemon().type}</p>
-    </main>
-  );
-}
-```
-
-<!-- sandpack:step -->
-
-```tsx [App.tsx]
-import { createMemo, createSignal, Loading } from "solid-js";
-import { fetchPokemon } from "./api";
-
-export default function App() {
-  const [id, setId] = createSignal(25);
-  const pokemon = createMemo(() => fetchPokemon(id()));
-
-  return (
-    <main class="pokemon-demo">
-      <button onClick={() => setId(25)}>Pikachu</button>
-      <button onClick={() => setId(133)}>Eevee</button>
-      <form onSubmit={(event) => {
-        event.preventDefault();
-        setId(Number(new FormData(event.currentTarget).get("id")));
-      }}>
-        <input type="number" name="id" value="25" aria-label="Pokémon ID" />
-        <button type="submit">Fetch</button>
-      </form>
-      <Loading fallback={<p>Loading Pokémon…</p>}>
-        <img src={pokemon().image} alt={pokemon().name} />
-        <h1>{pokemon().name}</h1>
-        <p>{pokemon().type}</p>
-      </Loading>
-    </main>
-  );
-}
-```
-
-<!-- sandpack:step -->
 
 ```tsx [App.tsx]
 import { createMemo, createSignal, isPending, Loading } from "solid-js";
@@ -581,13 +337,6 @@ export default function App() {
     <main class="pokemon-demo">
       <button onClick={() => setId(25)}>Pikachu</button>
       <button onClick={() => setId(133)}>Eevee</button>
-      <form onSubmit={(event) => {
-        event.preventDefault();
-        setId(Number(new FormData(event.currentTarget).get("id")));
-      }}>
-        <input type="number" name="id" value="25" aria-label="Pokémon ID" />
-        <button type="submit">Fetch</button>
-      </form>
       <Loading fallback={<p>Loading Pokémon…</p>}>
         <p class="pending" role="status">
           {isPending(pokemon) ? "Updating…" : "Ready"}
@@ -605,27 +354,18 @@ export default function App() {
 ````
 
 <!--
-[Step 1: click Eevee, then Pikachu.]
+[Restart the preview so the audience sees the initial fallback.]
 
-The first step uses local Pokémon data and sprite URLs.
-The image reads pokemon().image, just as the heading reads pokemon().name.
-
-[Step 2: watch the fallback as the preview restarts.]
-
-We changed the memo to call PokéAPI through fetchPokemon and wrapped the details in Loading.
+The memo calls PokéAPI through fetchPokemon. Loading shows a fallback until the result arrives.
 The helper adds a short delay so we can see the wait.
-The buttons and the reads of pokemon are the same. The form also accepts a Pokémon ID.
-Typing leaves the selected id unchanged; submitting calls setId and starts the request.
 
-[Wait for Pikachu, then click Eevee.]
+[Wait for Pikachu. Ask what will stay on screen, then click Eevee.]
 
-Pikachu stays visible until Eevee arrives. Solid handles this pending update without a transition around the click handler.
-
-[Step 3: wait for Pikachu, then click Eevee.]
-
-isPending adds feedback: Pikachu's name dims and the status says Updating.
+Pikachu stays visible until Eevee arrives. isPending dims its name and shows Updating.
+Solid handles this pending update without a transition around the click handler.
 When Eevee arrives, the image and details change and the status says Ready.
-Try typing 1 and submitting: the same memo fetches Bulbasaur.
+
+[Click Pikachu to show the same behavior in the other direction.]
 -->
 
 ---
@@ -639,7 +379,7 @@ Try typing 1 and submitting: the same memo fetches Bulbasaur.
 
 <!--
 Use Loading for the first result and isPending for a change to an existing result.
-That gives our Pokémon picker both states we saw in React.
+The first wait has no content to preserve. Later requests can keep the resolved Pokémon visible.
 Now let's use the Pokémon in another calculation.
 -->
 
@@ -678,17 +418,44 @@ const cities = createMemo(() => getCities(state()));
 const [city, setCity] = createSignal(() => cities()[0]);
 ```
 
+<div class="mt-8 text-xl">The selected state determines the cities. The cities supply the default selection.</div>
+
 <!--
 First we load the states and pick the first one.
 Then we load the cities for that state and pick the first city.
 
-The user can choose a different state or city.
-When the state changes, we fetch its cities and the selected city resets to the first result.
+Those are the dependencies. The user can also choose a different state or city.
+So city needs to be both derived from the current cities and editable.
+Let's pause on the last line. Its function argument does something a React developer might not expect.
+-->
 
-The function passed to createSignal gives us a default that follows its source, while still allowing the user to edit the selection.
-No separate effect to reset the city.
+---
 
-Let's see it.
+# A default the user can change
+
+```tsx
+const [city, setCity] = createSignal(() => cities()[0]);
+```
+
+| What happens                   | Selected city                 |
+| ------------------------------ | ----------------------------- |
+| California's cities arrive     | Los Angeles, the first result |
+| The user selects San Francisco | San Francisco                 |
+| Texas's cities arrive          | Houston, the new first result |
+
+<div class="mt-6 text-xl">The function tracks its source. A new source value resets the selection.</div>
+
+<!--
+In React, useState(() => value) is a lazy initializer: React uses it to initialize state.
+Here, the function passed to createSignal stays connected to the values it reads.
+
+California arrives and supplies Los Angeles. Calling setCity lets the user choose San Francisco.
+That edit lasts until the tracked source changes.
+When the new cities arrive, the default runs again and selects Houston.
+We didn't add an effect to clear the old selection.
+
+Before we run it: if I've selected San Francisco and switch to Texas, which city should be selected after loading?
+[Pause for an answer. Then go to the demo.]
 -->
 
 ---
@@ -738,10 +505,17 @@ export default function App() {
 
 We can change the city ourselves.
 
+Before changing state, remind the audience of their prediction.
+
 [Choose Texas.]
 
 Now the city dropdown is disabled while the new cities load.
 When they arrive, Houston is selected automatically.
+
+[Select Austin, then switch back to California.]
+
+The same relationship holds: the new list supplies Los Angeles again.
+The setter allowed an edit, and the source change supplied a new default.
 
 We described where each value comes from, and the updates follow those relationships.
 This is adapted from Ryan Carniato's States example. The original is linked in the resources.
@@ -761,7 +535,7 @@ When I check a todo, I want the checkbox to change immediately.
 I don't want to wait for the server just to see a checkmark.
 
 But what if the save fails?
-Then we need to put it back and tell the pokemon.
+Then we need to put it back and tell the user.
 
 Let's build that, starting with a list that only lives in the browser.
 -->
@@ -810,7 +584,8 @@ import { createStore } from "solid-js";
 import { initialTodos, type Todo } from "./todo-api";
 
 export function createTodos() {
-  const [todos, setTodos] = createStore(initialTodos.map(t => ({ ...t })));
+  const initial = initialTodos.map(t => ({ ...t }));
+  const [todos, setTodos] = createStore(initial);
   const addTodo = (todo: Todo) => setTodos(t => { t.push(todo); });
   const removeTodo = (id: string) => setTodos(t => t.filter(todo => todo.id !== id));
   const toggleTodo = (id: string, completed: boolean) => setTodos(t => {
@@ -829,7 +604,9 @@ import { api, type Todo } from "./todo-api";
 export type { Todo } from "./todo-api";
 
 export function createTodos() {
-  const [todos, setTodos] = createOptimisticStore(() => api.getTodos(), []);
+  const [todos, setTodos] = createOptimisticStore(
+    () => api.getTodos(), []
+  );
   const addTodo = action(function* (todo: Todo) {
     setTodos((t) => {
       t.push(todo);
@@ -861,7 +638,8 @@ export function createTodos() {
 
 This version is local. Each edit updates the list immediately.
 
-[Switch to step 2. Add a todo.]
+[Switch to step 2. Keep model.ts at the top so the add action is visible.]
+[Add a todo named "Try Solid 2".]
 
 Now the data comes from a server. We changed the store to createOptimisticStore, and wrapped the edits in actions.
 The list still changes immediately, even though the server takes a second.
@@ -871,14 +649,15 @@ The list still changes immediately, even though the server takes a second.
 This save fails. The checkbox changes, then goes back.
 The same thing happens if we try to add or remove a todo and the server rejects it.
 
-Let's look at just the add action.
+Keep the walkthrough on the add action. The full toggle and remove implementations are here for exploration.
+Let's isolate the add action on the next slide so everyone can read it.
 -->
 
 ---
 
-# Update now. Save. Refresh.
+# An edit while the save is pending
 
-```tsx
+```tsx {all|1|4-6|7|8|all}
 const [todos, setTodos] = createOptimisticStore(() => api.getTodos(), []);
 
 const addTodo = action(function* (todo: Todo) {
@@ -891,96 +670,94 @@ const addTodo = action(function* (todo: Todo) {
 ```
 
 <!--
-There are three steps.
+[click] The store has a source: the server's list.
+[click] The setter immediately shows a temporary edit.
+[click] Yield waits for the server to save it.
+[click] Refresh reads the confirmed list from that source.
+[click] Now look at the whole action.
 
-First, update the list immediately.
-Then wait for the server to save it.
-Finally, refresh the list from the server.
+The generator keeps the action context while we wait, which is why this example uses yield.
+If the save rejects, execution never reaches refresh. The temporary edit goes away when the action settles, and the view reports the error.
 
-If the save fails, Solid removes the temporary change.
-That's why we didn't write a second mutation to undo it.
-
-This is the optimistic-store pattern from Ryan's example.
-The generator keeps the action context while we wait, which is why it uses yield.
+React has useOptimistic too. The interesting part here is how the source, setter, and refresh fit together.
+Let's look at what the user sees in both outcomes.
 -->
 
 ---
 
-# React has optimistic updates too
+# What survives the save?
 
-```tsx
-// Existing React state is the authoritative value.
-const [optimisticTodos, addOptimistic] = useOptimistic(todos, (list, todo) => [
-  ...list,
-  todo,
-]);
+<script setup>
+import OptimisticTimeline from "./components/OptimisticTimeline.vue";
+</script>
 
-function add(todo) {
-  startTransition(async () => {
-    addOptimistic(todo);
-    await api.addTodo(todo);
-    const confirmed = await api.getTodos();
-    startTransition(() => setTodos(confirmed));
-  });
-}
-```
+<OptimisticTimeline />
 
 <!--
-We can do optimistic updates in React too.
-useOptimistic gives us a temporary version of the list, and it can fall back to the original state if the action fails.
+Start with the confirmed server list. We add Try Solid 2.
+During the request, the UI combines that list with the temporary addition.
 
-Here we're connecting that to the server call, the transition, and the confirmed state.
-A framework or a query library can do some of this for us.
+If the save succeeds, refresh brings back a confirmed list that includes Try Solid 2.
+The temporary change goes away, but the row remains because the server now has it.
 
-What I like about the Solid version is how the pieces fit together.
-The store knows where its data comes from. We edit it with the same setter. Then we refresh that source.
+If the save fails, the server list is unchanged. The temporary addition goes away, so the row disappears.
+The view catches the rejection and tells the user. Our fake server rejects before changing its saved data.
+
+This is the same reason a rejected checkbox edit goes back to its previous state.
+We didn't write an inverse mutation for each operation.
 -->
 
 ---
 
 # Why I find this interesting
 
-<v-clicks>
+<div class="mt-6 text-3xl leading-snug">Solid 2 lets dependent calculations stay simple when their inputs become async.</div>
 
-- Calculate values from other values — even async ones.
-- Choose what stays on screen while waiting.
-- Show an edit immediately, and recover if it fails.
-
-</v-clicks>
+<div class="mt-8 text-xl leading-relaxed">
+The Pokémon comes from a request. Its heading reads the value.<br>
+The cities change. The selection gets a new default.<br>
+The save fails. The temporary edit goes away.
+</div>
 
 <!--
-We started with a counter.
-Then we loaded one value, connected two dropdowns, and saved changes to a server.
+This is what I find interesting about Solid 2.
+React gave us a useful way to describe UI with components and JSX. Solid keeps that familiar surface.
+The difference we've explored is how values and updates connect underneath it.
 
-In each example, we described what depends on what.
-The async work didn't require us to copy results around with effects.
-And the optimistic edit used the same kind of change as the local one.
+My favorite part of Solid 2 is that dependent calculations can stay simple as their inputs become async.
+We saw it in a heading, in an editable city selection, and in a list with a pending save.
 
-That's what I wanted to show you about Solid 2.
+There are still application decisions: caching policy, error messages, and what should remain visible.
+But more of the coordination follows the relationships we've already written down.
 -->
 
 ---
 
-# Try the examples
+# Try it with one more derived value
 
-<div class="text-xl leading-loose mt-5">
+<div class="mt-5 text-xl leading-relaxed">Extend the Pokémon picker: derive a label from its name and type.<br>Then try a failed request and add an error state.</div>
 
-[State and city dropdowns](https://stackblitz.com/edit/github-evfywxxk-vgqaqsdm?file=src%2Fmain.tsx)
+<div class="mt-7 text-2xl">
 
-[Optimistic todo store](https://stackblitz.com/edit/github-evfywxxk-vb8boxsf?file=src%2Ftodos.ts)
+[Talk code and pinned demos](https://github.com/nirtamir2/talks/tree/main/2026-09-24)
 
-Examples by Ryan Carniato · adapted for this talk
+</div>
 
-[Innovations of Solid 2](https://www.brenelz.com/posts/innovations-of-solid-2/) · [Solid 2 docs](https://v2.solidjs.com)
+<div class="mt-6 text-base leading-relaxed">
+
+Original examples by Ryan Carniato: [state and city dropdowns](https://stackblitz.com/edit/github-evfywxxk-vgqaqsdm?file=src%2Fmain.tsx) and [optimistic todos](https://stackblitz.com/edit/github-evfywxxk-vb8boxsf?file=src%2Ftodos.ts)
+
+[Solid 2 docs](https://v2.solidjs.com) · Examples in this talk use 2.0.0-rc.2
 
 </div>
 
 <!--
-The two StackBlitz links are the examples we adapted today: Ryan's dependent dropdowns and optimistic todo store.
-Start there if you want to play with the code.
+The talk repo has the exact versions and the slower requests we used on stage.
+Try adding a label derived from the Pokémon's name and type. Keep the request in its original memo.
+Then change a button to request an invalid Pokémon id and use Errored to give the failed request a useful message.
 
-The articles go deeper into the ideas behind Solid 2.
-The repo for this talk has the pinned versions and the slower requests we used on stage.
+The two original examples are Ryan Carniato's. They are linked here and in the repo.
+The original StackBlitz projects use beta.16. The talk's adaptations are pinned to RC.2.
 -->
 
 ---

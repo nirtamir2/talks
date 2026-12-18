@@ -22,14 +22,16 @@ export default defineSandpackConfig({
     solidPokemon: {
       extends: "solid2",
       files: {
-        "/pokemon.ts": { source: "./sandpack/pokemon.ts", hidden: false },
         "/api.ts": { source: "./sandpack/api.ts", hidden: false },
       },
     },
     solidLocations: {
       extends: "solid2",
       files: {
-        "/location-api.ts": { source: "./sandpack/locations/api.ts", hidden: true },
+        "/location-api.ts": {
+          source: "./sandpack/locations/api.ts",
+          hidden: true,
+        },
       },
       layout: { editorSize: 64, previewSize: 36 },
     },
@@ -75,10 +77,6 @@ export default defineSandpackConfig({
         },
         "/api.ts": {
           source: "./sandpack/api.ts",
-          hidden: true,
-        },
-        "/pokemon.ts": {
-          source: "./sandpack/pokemon.ts",
           hidden: true,
         },
         "/pokemon-types.ts": {
