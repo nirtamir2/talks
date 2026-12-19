@@ -1,0 +1,20 @@
+{
+  "name": "solid-2-talk",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "slidev",
+    "build": "tsx ../../scripts/build.ts /2026/solid-2/",
+    "export-notes": "slidev export-notes",
+    "export": "slidev export --per-slide --output ../2026-09-24-solid-2.pdf"
+  },
+  "dependencies": {
+    "@babel/standalone": "^7.26.2",
+    "babel-preset-solid": "2.0.0-rc.2",
+    "slidev-addon-sandpack": "^0.5.1"
+  },
+  "devDependencies": {
+    "@solidjs/web": "2.0.0-rc.2",
+    "solid-js": "2.0.0-rc.2"
+  }
+}

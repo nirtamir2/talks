@@ -1,0 +1,206 @@
+:root {
+  color-scheme: dark;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  background: #0e1116;
+  color: #f4f1ea;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 20px 18px 56px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: #1c2430;
+  border: 1px solid #3a4658;
+  border-radius: 999px;
+  padding: 8px 14px;
+  margin-right: 8px;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: #8fd3c8;
+}
+
+h1 {
+  margin: 18px 0 6px;
+  font-size: 32px;
+  letter-spacing: -0.03em;
+}
+
+p {
+  margin: 0;
+  color: #c5d0dc;
+}
+
+.stale {
+  opacity: 0.45;
+}
+
+.pending {
+  color: #8fd3c8;
+  margin-top: 20px;
+}
+
+h2 {
+  margin: 24px 0 16px;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+button:focus-visible {
+  outline: 2px solid #8fd3c8;
+  outline-offset: 3px;
+}
+
+[role="alert"] {
+  margin-top: 24px;
+}
+
+[role="alert"] button {
+  margin-top: 14px;
+}
+
+p {
+  line-height: 1.5;
+}
+
+.todos-demo {
+  padding: 18px;
+}
+.todos-demo h1 {
+  color: #8fd3c8;
+  margin: 0 0 14px;
+}
+.todos-demo form {
+  display: flex;
+  gap: 8px;
+}
+.todos-demo input:not([type="checkbox"]) {
+  min-width: 0;
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #3a4658;
+  border-radius: 6px;
+  background: #151d28;
+  color: inherit;
+  font: inherit;
+}
+.todos-demo button {
+  margin: 0;
+  padding: 6px 10px;
+}
+.todos-demo button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.todos-demo .pending {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.todo-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.todo-list li {
+  padding: 9px 0;
+  border-bottom: 1px solid #293341;
+}
+.todo-list label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.todo-list input {
+  width: 17px;
+  height: 17px;
+  accent-color: #8fd3c8;
+}
+.todo-list .completed span {
+  text-decoration: line-through;
+  color: #8495a7;
+}
+.todos-demo nav {
+  display: flex;
+  gap: 5px;
+}
+.todos-demo nav button {
+  font-size: 12px;
+}
+.todos-demo button[aria-pressed="true"] {
+  border-color: #8fd3c8;
+}
+.failure-control {
+  display: flex;
+  gap: 6px;
+  margin-top: 18px;
+  font-size: 13px;
+  color: #c5d0dc;
+}
+.todo-error {
+  color: #ffaaaa;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+/* Keep the dependent dropdowns readable in the narrow live preview. */
+main > label, main > div > label { display: block; margin: 12px 0; }
+select {
+  display: block;
+  width: 100%;
+  margin: 6px 0 18px;
+  padding: 9px;
+  border: 1px solid #3a4658;
+  border-radius: 6px;
+  color: inherit;
+  background: #151d28;
+  font: inherit;
+}
+select:disabled { opacity: 0.45; }
+.todo-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.todo-list label { flex: 1; }
+.todos-demo .remove-todo { padding: 1px 8px; font-size: 18px; }
+
+/* Keep the sprite and details visible together in the live preview. */
+.pokemon-demo > img,
+.pokemon-demo img {
+  display: block;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.pokemon-demo h1 { margin: 0 0 4px; font-size: 26px; }
+.pokemon-demo .pending { margin-top: 8px; font-size: 13px; }
+
+.pokemon-demo form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.pokemon-demo input {
+  min-width: 0;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #3a4658;
+  border-radius: 6px;
+  background: #151d28;
+  color: inherit;
+  font: inherit;
+}
+.pokemon-demo input:focus-visible {
+  outline: 2px solid #8fd3c8;
+  outline-offset: 3px;
+}
+.pokemon-demo form button { margin-right: 0; }
